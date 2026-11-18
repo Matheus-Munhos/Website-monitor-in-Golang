@@ -1,3 +1,3 @@
-module github.com/Matheus-Munhos/Website-monitor-in-Golang
+module github.com/Matheus-Munhos/go-website-monitor
 
 go 1.22.0

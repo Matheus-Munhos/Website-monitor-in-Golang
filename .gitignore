@@ -4,7 +4,7 @@ log.txt
 # Binários compilados
 *.exe
 /website-monitor
-/Website-monitor-in-Golang
+/go-website-monitor
 
 # Saída de testes e cobertura
 *.test
