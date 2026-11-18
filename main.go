@@ -2,26 +2,18 @@ package main
 
 import (
 	"bufio"
-
 	"fmt"
-
 	"io"
-
 	"io/ioutil"
-
-	"strings"
-
-	"os"
-
 	"net/http"
-
-	"time"
-
+	"os"
 	"strconv"
+	"strings"
+	"time"
 )
 
 const monitoramento = 3
-const delay = 5
+const delay = 3 * time.Minute
 
 func main() {
 
@@ -81,15 +73,21 @@ func leComando() int {
 func iniciarMonitoramento() {
 
 	sites := leSitesDoArquivo()
+	if len(sites) == 0 {
+		fmt.Println("Nenhum site para monitorar.")
+		return
+	}
 
-	for i := 0; i < monitoramento; {
+	for ciclo := 1; ciclo <= monitoramento; ciclo++ {
 		for i, site := range sites {
 			fmt.Println("Estou passando na posição", i, "do meu slice e essa posição tem o site:", site)
 			testaSite(site)
 			fmt.Println("")
 		}
-		time.Sleep(3 * time.Minute)
 
+		if ciclo < monitoramento {
+			time.Sleep(delay)
+		}
 	}
 
 }
@@ -98,17 +96,18 @@ func testaSite(site string) {
 	resp, err := http.Get(site)
 
 	if err != nil {
-
 		fmt.Println("Ocorreu um erro", err)
+		registralog(site, false)
+		return
 	}
+	defer resp.Body.Close()
 
 	if resp.StatusCode == 200 {
 		fmt.Println("O site está ONLINE!")
 		registralog(site, true)
 	} else {
-		fmt.Println(" O site está OFFLINE")
-		registralog(site, true)
-
+		fmt.Println("O site está OFFLINE")
+		registralog(site, false)
 	}
 
 }
@@ -121,7 +120,9 @@ func leSitesDoArquivo() []string {
 
 	if err != nil {
 		fmt.Println("Ocorreu um erro...", err)
+		return nil
 	}
+	defer arquivo.Close()
 
 	leitor := bufio.NewReader(arquivo)
 
@@ -130,16 +131,16 @@ func leSitesDoArquivo() []string {
 		linha, err := leitor.ReadString('\n')
 		linha = strings.TrimSpace(linha)
 
-		sites = append(sites, linha)
+		if linha != "" {
+			sites = append(sites, linha)
+		}
 
 		if err == io.EOF {
 			break
-
 		}
 
 	}
 
-	arquivo.Close()
 	return sites
 
 }
@@ -148,14 +149,14 @@ func registralog(site string, status bool) {
 
 	arquivo, err := os.OpenFile("log.txt", os.O_RDWR|os.O_CREATE|os.O_APPEND, 0666)
 	if err != nil {
-
 		fmt.Println("Erro de:", err)
+		return
 	}
+	defer arquivo.Close()
 
-	arquivo.WriteString(time.Now().Format("02/01/2006 15:04:05") + site + "- online:" + strconv.FormatBool(status) + "\n")
+	arquivo.WriteString(time.Now().Format("02/01/2006 15:04:05") + " - " + site + " - online: " + strconv.FormatBool(status) + "\n")
 
-	fmt.Println(arquivo)
-	fmt.Println("Registrando", site, "satatus", status)
+	fmt.Println("Registrando", site, "status", status)
 
 }
 
@@ -164,8 +165,8 @@ func imprimelogs() {
 	arquivo, err := ioutil.ReadFile("log.txt")
 
 	if err != nil {
-
 		fmt.Println("Erro de:", err)
+		return
 	}
 
 	fmt.Println(string(arquivo))
