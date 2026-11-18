@@ -1,0 +1,16 @@
+# Log gerado em tempo de execução
+log.txt
+
+# Binários compilados
+*.exe
+/website-monitor
+/Website-monitor-in-Golang
+
+# Saída de testes e cobertura
+*.test
+*.out
+coverage.html
+
+# Editores
+.vscode/
+.idea/
