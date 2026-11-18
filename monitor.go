@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"net/http"
+	"sync"
 	"time"
 )
 
@@ -45,38 +46,54 @@ func exibeResultado(r Resultado) {
 	}
 }
 
-func iniciarMonitoramento(arquivoSites, arquivoLog string, ciclos int, intervalo, timeout time.Duration) error {
-	sites, err := leSitesDoArquivo(arquivoSites)
+// verificaSites verifica todos os sites ao mesmo tempo (uma goroutine por site)
+// e devolve os resultados na mesma ordem da lista recebida.
+func verificaSites(cliente *http.Client, sites []string) []Resultado {
+	resultados := make([]Resultado, len(sites))
+	var wg sync.WaitGroup
+
+	for i, site := range sites {
+		wg.Add(1)
+		go func(i int, site string) {
+			defer wg.Done()
+			resultados[i] = verificaSite(cliente, site)
+		}(i, site)
+	}
+
+	wg.Wait()
+	return resultados
+}
+
+func iniciarMonitoramento(cfg Config) error {
+	sites, err := leSitesDoArquivo(cfg.ArquivoSites)
 	if err != nil {
 		return err
 	}
 	if len(sites) == 0 {
-		return fmt.Errorf("nenhum site encontrado em %s", arquivoSites)
+		return fmt.Errorf("nenhum site encontrado em %s", cfg.ArquivoSites)
 	}
 
-	cliente := &http.Client{Timeout: timeout}
-	fmt.Printf("Monitorando %d site(s): %d ciclo(s), intervalo de %s\n", len(sites), ciclos, intervalo)
+	cliente := &http.Client{Timeout: cfg.Timeout}
+	fmt.Printf("Monitorando %d site(s): %d ciclo(s), intervalo de %s\n", len(sites), cfg.Ciclos, cfg.Intervalo)
 
-	for ciclo := 1; ciclo <= ciclos; ciclo++ {
-		fmt.Printf("\nCiclo %d de %d\n", ciclo, ciclos)
+	for ciclo := 1; ciclo <= cfg.Ciclos; ciclo++ {
+		fmt.Printf("\nCiclo %d de %d\n", ciclo, cfg.Ciclos)
 
-		resultados := make([]Resultado, 0, len(sites))
-		for _, site := range sites {
-			r := verificaSite(cliente, site)
+		resultados := verificaSites(cliente, sites)
+		for _, r := range resultados {
 			exibeResultado(r)
-			resultados = append(resultados, r)
 		}
 
-		if err := registraLogs(arquivoLog, resultados, time.Now()); err != nil {
+		if err := registraLogs(cfg.ArquivoLog, resultados, time.Now()); err != nil {
 			return err
 		}
 
-		if ciclo < ciclos {
-			fmt.Printf("Aguardando %s até o próximo ciclo...\n", intervalo)
-			time.Sleep(intervalo)
+		if ciclo < cfg.Ciclos {
+			fmt.Printf("Aguardando %s até o próximo ciclo...\n", cfg.Intervalo)
+			time.Sleep(cfg.Intervalo)
 		}
 	}
 
-	fmt.Println("\nMonitoramento concluído. Resultados salvos em", arquivoLog)
+	fmt.Println("\nMonitoramento concluído. Resultados salvos em", cfg.ArquivoLog)
 	return nil
 }
