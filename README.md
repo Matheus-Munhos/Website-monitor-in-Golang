@@ -1,4 +1,4 @@
-> 🇧🇷 **Versão em português:** este README também está disponível em português, logo abaixo. [Ir para a versão em português ↓](#portugues)
+> **Portuguese version below.** Este README também está disponível em português, logo abaixo. [Ir para a versão em português ↓](#portugues)
 
 # Go Website Monitor
 
@@ -193,7 +193,7 @@ The tests use `net/http/httptest` to spin up fake local servers, so they **don't
 
 <a id="portugues"></a>
 
-# 🇧🇷 Go Website Monitor (versão em português)
+# Go Website Monitor (versão em português)
 
 Monitor de sites via linha de comando, escrito em Go. Ele lê uma lista de URLs de um arquivo, verifica de tempos em tempos se cada site está respondendo e grava o resultado de cada verificação em um arquivo de log.
 
